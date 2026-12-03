@@ -1,0 +1,14 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Helper persistent browser profile & DOM inspection dumps
+.browser-profile/
+.browser-profile-pusat/
+dom-dump/
+dom-dump-pusat/

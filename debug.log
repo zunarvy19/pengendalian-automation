@@ -1,0 +1,4 @@
+[1203/141406.440:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/141406.491:ERROR:ui\gl\angle_platform_impl.cc:34] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1203/143440.260:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/143440.280:ERROR:ui\gl\angle_platform_impl.cc:34] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
