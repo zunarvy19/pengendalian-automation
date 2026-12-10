@@ -133,7 +133,7 @@ node scripts/fill-pusat.ts --url="https://esea-pengendalian.mtg.co.id/app/penila
 ```
 
 ### Alur yang Diisi Otomatis
-- **Tab 1 (`Identitas`):** Mempertahankan field yang sudah pre-filled, hanya mengisi field yang masih kosong, upload `Bukti Dukung (PDF)`, dan `Import Titik` menggunakan `koordinat.xlsx` (dilewati jika titik sudah terisi).
+- **Tab 1 (`Identitas`):** Mempertahankan field yang sudah pre-filled, hanya mengisi field yang masih kosong, upload `Bukti Dukung (PDF)`, otomatis klik **`Simpan`** dulu, lalu `Import Titik` menggunakan `koordinat.xlsx` (dilewati jika titik sudah terisi).
 - **Tab 2 (`Kemajuan Perizinan`):** Memastikan minimal **2 Perizinan** (`Persetujuan Lingkungan` + `Perizinan Berusaha/Nonberusaha`), mengisi seluruh card perizinan yang ada, memilih `Jenis Area`, dan `Import Koordinat` menggunakan `koordinat-perizinan.xlsx`.
 - **Tab 3 (`Kewajiban`):** Membuka seluruh **18 accordion kewajiban**, memilih radio `Sesuai` / `Tidak Sesuai` (default selang-seling), dan mengisi `Catatan Penilaian`.
 - **Tab 4 (`Wawancara`):** Mengisi penuh sub-tab **`Pelaku Usaha`** lalu otomatis pindah dan mengisi penuh sub-tab **`Masyarakat`** (header, narasumber, semua ~21 baris tabel wawancara, dan CKEditor catatan).

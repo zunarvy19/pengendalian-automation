@@ -277,6 +277,46 @@ export async function confirmYaSimpanModal(page: Page, timeoutMs = 4000): Promis
 }
 
 /**
+ * Mengklik tombol "Simpan" (hijau) pada tab aktif, lalu menangani modal konfirmasi
+ * "Ya, Simpan" dan/atau SweetAlert "OK" sampai selesai tersimpan.
+ */
+export async function clickSimpanDraft(page: Page): Promise<void> {
+  const simpanBtn = page
+    .locator('button.btn-success >> visible=true', { hasText: /^Simpan$/ })
+    .first();
+  await simpanBtn.waitFor({ state: 'visible', timeout: 15000 });
+  await simpanBtn.scrollIntoViewIfNeeded();
+  await simpanBtn.click();
+
+  const confirmBtn = page.getByRole('button', { name: /Ya,\s*Simpan/i }).first();
+  const okBtn = page
+    .locator('.swal2-container button.swal2-confirm >> visible=true')
+    .filter({ hasText: /^OK$|^Tutup$/i })
+    .first();
+
+  const confirmWait = confirmBtn
+    .waitFor({ state: 'visible', timeout: 6000 })
+    .then(() => 'confirm' as const)
+    .catch(() => 'none' as const);
+  const okWait = okBtn
+    .waitFor({ state: 'visible', timeout: 6000 })
+    .then(() => 'ok' as const)
+    .catch(() => 'none' as const);
+
+  const winner = await Promise.race([confirmWait, okWait]);
+
+  if (winner === 'confirm') {
+    await confirmYaSimpanModal(page, 2500);
+  } else if (winner === 'ok') {
+    await okBtn.click();
+    await page.waitForTimeout(300);
+  }
+
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(300);
+}
+
+/**
  * Mengisi input teks/number/date hanya jika nilainya masih kosong (mempertahankan pre-filled).
  */
 export async function fillIfEmpty(

@@ -18,6 +18,7 @@ import {
 } from './lib/browser.ts';
 import {
   clickNextTabByButton,
+  clickSimpanDraft,
   confirmYaSimpanModal,
   fillCKEditor,
   fillIfEmpty,
@@ -137,10 +138,27 @@ async function fillTab1Identitas(page: Page): Promise<void> {
   console.log('  - Upload Bukti Dukung (PDF): OK');
 
   // Import Titik Koordinat jika belum ada titik
+  // Wajib klik Simpan pada Tab Identitas terlebih dahulu sebelum bisa Import Titik
   const hapusSemuaBtn = page.getByRole('button', { name: /Hapus Semua Titik/i }).first();
   const isTitikEmpty = await hapusSemuaBtn.isDisabled().catch(() => true);
   if (isTitikEmpty) {
+    console.log('  - Menyimpan draf Tab Identitas terlebih dahulu sebelum Import Titik...');
+    await clickSimpanDraft(page);
+
     const importBtn = page.getByRole('button', { name: /Import Titik/i }).first();
+    await importBtn.waitFor({ state: 'visible', timeout: 15000 });
+    await page
+      .waitForFunction(
+        () => {
+          const btns = Array.from(document.querySelectorAll('button'));
+          const target = btns.find((b) => /Import Titik/i.test(b.textContent || ''));
+          return Boolean(target && !target.disabled);
+        },
+        undefined,
+        { timeout: 15000 }
+      )
+      .catch(() => {});
+
     await uploadViaButtonTrigger(page, importBtn, PUSAT_FILES.xlsx);
     console.log('  - Import Titik Koordinat (XLSX): OK');
   } else {
