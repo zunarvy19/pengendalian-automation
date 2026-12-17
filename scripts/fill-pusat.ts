@@ -159,7 +159,7 @@ async function fillTab1Identitas(page: Page): Promise<void> {
       )
       .catch(() => {});
 
-    await uploadViaButtonTrigger(page, importBtn, PUSAT_FILES.xlsx);
+    await uploadViaButtonTrigger(page, importBtn, PUSAT_FILES.xlsx, { expectSwal: true });
     console.log('  - Import Titik Koordinat (XLSX): OK');
   } else {
     console.log('  - Titik Koordinat: sudah terisi, skip import');
@@ -217,7 +217,7 @@ async function fillTab2KemajuanPerizinan(page: Page): Promise<void> {
     const importBtn = page
       .locator('button >> visible=true', { hasText: /Import Koordinat/i })
       .first();
-    await uploadViaButtonTrigger(page, importBtn, PUSAT_FILES.xlsxPerizinan);
+    await uploadViaButtonTrigger(page, importBtn, PUSAT_FILES.xlsxPerizinan, { expectSwal: true });
     console.log('  - Import Koordinat Perizinan Berusaha (XLSX): OK');
   } else {
     console.log('  - Koordinat Perizinan Berusaha: sudah terisi, skip import');

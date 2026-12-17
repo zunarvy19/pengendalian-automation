@@ -364,13 +364,45 @@ export async function waitForVueSelectEnabled(
 }
 
 /**
+ * Tutup popup SweetAlert2 ("OK" / "Tutup") jika muncul, lalu tunggu overlay benar-benar hilang.
+ */
+export async function dismissSwalOkIfVisible(
+  page: Page,
+  timeoutMs = 1000
+): Promise<boolean> {
+  const okBtn = page
+    .locator('.swal2-container button.swal2-confirm >> visible=true')
+    .first();
+
+  const appeared = await okBtn
+    .waitFor({ state: 'visible', timeout: timeoutMs })
+    .then(() => true)
+    .catch(() => false);
+
+  if (!appeared) return false;
+
+  await okBtn.click();
+  await page
+    .locator('.swal2-container')
+    .first()
+    .waitFor({ state: 'hidden', timeout: 5000 })
+    .catch(() => {});
+  await page.waitForTimeout(200);
+  return true;
+}
+
+/**
  * Klik tombol yang membuka file dialog OS (`filechooser`) atau modal file upload.
+ * Set `expectSwal = true` jika upload selalu memunculkan SweetAlert sukses ("OK") seperti Import Koordinat.
  */
 export async function uploadViaButtonTrigger(
   page: Page,
   button: Locator,
-  filePath: string
+  filePath: string,
+  options?: { expectSwal?: boolean }
 ): Promise<void> {
+  const swalTimeout = options?.expectSwal ? 10000 : 500;
+
   await button.waitFor({ state: 'visible', timeout: 15000 });
   await button.scrollIntoViewIfNeeded();
 
@@ -383,15 +415,7 @@ export async function uploadViaButtonTrigger(
 
   if (fileChooser) {
     await fileChooser.setFiles(filePath);
-    await page.waitForTimeout(500);
-    // Tutup SweetAlert "OK" jika upload memunculkan notifikasi berhasil
-    const okBtn = page
-      .locator('.swal2-container button.swal2-confirm >> visible=true')
-      .first();
-    if (await okBtn.isVisible().catch(() => false)) {
-      await okBtn.click();
-      await page.waitForTimeout(300);
-    }
+    await dismissSwalOkIfVisible(page, swalTimeout);
     return;
   }
 
@@ -414,16 +438,10 @@ export async function uploadViaButtonTrigger(
       .first();
     if (await submitModalBtn.isVisible().catch(() => false)) {
       await submitModalBtn.click();
-      await page.waitForTimeout(600);
     }
 
-    const okBtn = page
-      .locator('.swal2-container button.swal2-confirm >> visible=true')
-      .first();
-    if (await okBtn.isVisible().catch(() => false)) {
-      await okBtn.click();
-      await page.waitForTimeout(300);
-    }
+    // Tunggu SweetAlert sukses ("Titik koordinat berhasil diimpor") muncul & tutup
+    await dismissSwalOkIfVisible(page, options?.expectSwal ? 10000 : 5000);
     return;
   }
 
@@ -439,6 +457,9 @@ export async function clickNextTabByButton(
   button: Locator,
   nextTabReadySelector: string
 ): Promise<void> {
+  // Pengaman ekstra: pastikan tidak ada SweetAlert tersisa yang menghalangi klik
+  await dismissSwalOkIfVisible(page, 300);
+
   await button.waitFor({ state: 'visible', timeout: 15000 });
   await button.scrollIntoViewIfNeeded();
   await button.click();

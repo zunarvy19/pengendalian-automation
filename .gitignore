@@ -10,5 +10,9 @@ node_modules/
 # Helper persistent browser profile & DOM inspection dumps
 .browser-profile/
 .browser-profile-pusat/
+.browser-profile-verifikator-upt/
+.browser-profile-verifikator-pusat/
+.browser-profile-penilai-upt/
 dom-dump/
 dom-dump-pusat/
+dom-dump-upt/

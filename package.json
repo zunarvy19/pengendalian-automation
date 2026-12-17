@@ -8,7 +8,8 @@
     "inspect": "node scripts/inspect.ts",
     "fill": "node scripts/fill-form.ts",
     "inspect:pusat": "node scripts/inspect-pusat.ts",
-    "fill:pusat": "node scripts/fill-pusat.ts"
+    "fill:pusat": "node scripts/fill-pusat.ts",
+    "inspect:upt": "node scripts/inspect-upt.ts"
   },
   "keywords": [],
   "author": "",

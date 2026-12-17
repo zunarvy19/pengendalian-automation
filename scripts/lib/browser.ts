@@ -7,10 +7,21 @@ import type { BrowserContext, Page } from '@playwright/test';
 export const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..');
 export const PROFILE_DIR = path.join(PROJECT_ROOT, '.browser-profile');
 export const PROFILE_DIR_PUSAT = path.join(PROJECT_ROOT, '.browser-profile-pusat');
+export const PROFILE_DIR_VERIF_UPT = path.join(PROJECT_ROOT, '.browser-profile-verifikator-upt');
+export const PROFILE_DIR_VERIF_PUSAT = path.join(PROJECT_ROOT, '.browser-profile-verifikator-pusat');
+export const PROFILE_DIR_PENILAI_UPT = path.join(PROJECT_ROOT, '.browser-profile-penilai-upt');
 export const BASE_URL = 'https://esea-pengendalian.mtg.co.id';
 
-export function buildFormUrl(idRencanaAksi: string | number): string {
-  return `${BASE_URL}/app/penilaian-pelaksanaan/pelaku-usaha/form?id_rencana_aksi=${idRencanaAksi}`;
+export function buildFormUrl(
+  idRencanaAksi: string | number,
+  opts?: { noKkprl?: string; idPersiapanPenilaian?: string | number }
+): string {
+  const params = new URLSearchParams({ id_rencana_aksi: String(idRencanaAksi) });
+  if (opts?.noKkprl) params.set('no_kkprl', opts.noKkprl);
+  if (opts?.idPersiapanPenilaian) {
+    params.set('id_persiapan_penilaian', String(opts.idPersiapanPenilaian));
+  }
+  return `${BASE_URL}/app/penilaian-pelaksanaan/pelaku-usaha/form?${params.toString()}`;
 }
 
 export function buildPusatFormUrl(
@@ -21,6 +32,26 @@ export function buildPusatFormUrl(
   return idPelaksanaanPenilaian
     ? `${base}?id_pelaksanaan_penilaian=${idPelaksanaanPenilaian}`
     : base;
+}
+
+export function buildRencanaAksiUptUrl(idRencanaAksi?: string | number): string {
+  return idRencanaAksi
+    ? `${BASE_URL}/app/rencana-aksi/upt/form/${idRencanaAksi}`
+    : `${BASE_URL}/app/rencana-aksi/upt/form`;
+}
+
+export function buildPenilaiUptFormUrl(
+  idRencanaAksi: string | number,
+  opts?: { noKkprl?: string; idPelaksanaanPenilaian?: string | number }
+): string {
+  const base = `${BASE_URL}/app/penilaian-pelaksanaan/upt/form/${idRencanaAksi}`;
+  const params = new URLSearchParams();
+  if (opts?.noKkprl) params.set('no_kkprl', opts.noKkprl);
+  if (opts?.idPelaksanaanPenilaian) {
+    params.set('id_pelaksanaan_penilaian', String(opts.idPelaksanaanPenilaian));
+  }
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 export function getCliArg(name: string, fallback?: string): string | undefined {
