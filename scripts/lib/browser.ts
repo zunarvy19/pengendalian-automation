@@ -62,15 +62,17 @@ export function getCliArg(name: string, fallback?: string): string | undefined {
 }
 
 export async function launchPersistentBrowser(
-  profileDir: string = PROFILE_DIR
+  profileDir: string = PROFILE_DIR,
+  opts?: { headless?: boolean }
 ): Promise<{
   context: BrowserContext;
   page: Page;
 }> {
+  const headless = opts?.headless ?? false;
   const context = await chromium.launchPersistentContext(profileDir, {
-    headless: false,
-    viewport: null,
-    args: ['--start-maximized'],
+    headless,
+    viewport: headless ? { width: 1440, height: 900 } : null,
+    args: headless ? [] : ['--start-maximized'],
   });
 
   const existingPages = context.pages();
@@ -110,9 +112,10 @@ export async function handleSwastaModal(page: Page): Promise<void> {
 
 export async function ensureLoggedInAndOnForm(
   page: Page,
-  idRencanaAksi: string | number
+  idRencanaAksi: string | number,
+  opts?: { noKkprl?: string; idPersiapanPenilaian?: string | number; customUrl?: string }
 ): Promise<void> {
-  const targetUrl = buildFormUrl(idRencanaAksi);
+  const targetUrl = opts?.customUrl || buildFormUrl(idRencanaAksi, opts);
   console.log(`[nav] Membuka ${targetUrl}`);
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1500);

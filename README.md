@@ -2,9 +2,14 @@
 
 Helper automation berbasis **Playwright + Persistent Browser Profile** untuk mempercepat pengisian form penilaian pelaksanaan pada aplikasi **E-SEA Pengendalian** (`https://esea-pengendalian.mtg.co.id`).
 
-Mendukung 2 role secara terpisah (masing-masing punya session login sendiri agar tidak saling menimpa):
-1. **Pelaku Usaha** (Tab 1 – Tab 4, termasuk loop 18 halaman Pemenuhan Kewajiban)
+Mendukung beberapa role secara terpisah (masing-masing punya folder session login sendiri agar tidak perlu logout/login bolak-balik):
+1. **Pelaku Usaha / Pemrakarsa** (Tab 1 – Tab 4, termasuk loop 18 halaman Pemenuhan Kewajiban)
 2. **Penilai Pusat** (Tab 1 – Tab 6, termasuk 2 Perizinan, 18 Accordion Kewajiban, 2 sub-tab Wawancara, Berita Acara + gambar, dan Finalisasi)
+3. **Alur UPT (4 Tahap Multi-Akun):**
+   - **Verifikator UPT** — Tambah Rencana Aksi UPT
+   - **Verifikator Pusat** — Kelengkapan Dokumen Persiapan + KAK & Desk Study
+   - **Pemrakarsa** — Input Data Kelengkapan Kewajiban (`fill-form.ts`)
+   - **Penilai UPT** — Penilaian Pelaksanaan UPT (Tab 1 – Tab 6)
 
 ---
 
@@ -27,7 +32,8 @@ Mendukung 2 role secara terpisah (masing-masing punya session login sendiri agar
 pengendalian/
 ├── fixtures/
 │   ├── form-data.ts                 # Data dummy & config default Role Pelaku Usaha
-│   ├── pusat-data.ts                # Data dummy & config default Role Penilai Pusat
+│   ├── pusat-data.ts                # Data dummy & config default Penilai Pusat & Penilai UPT
+│   ├── upt-data.ts                  # Data dummy & config Verifikator UPT & Verifikator Pusat
 │   └── files/
 │       ├── dummy.pdf                # Fixture PDF (< 1 KB)
 │       ├── dummy-1.png              # Fixture gambar 1 (Tab 5 Berita Acara)
@@ -35,15 +41,23 @@ pengendalian/
 │       ├── koordinat.xlsx           # Excel header: No, Bujur, Lintang, Observasi Titik Pengendalian
 │       └── koordinat-perizinan.xlsx # Excel header: No, Nama Titik, Bujur, Lintang
 ├── scripts/
-│   ├── fill-form.ts                 # Helper auto-fill Role Pelaku Usaha
-│   ├── fill-pusat.ts                # Helper auto-fill Role Penilai Pusat
-│   ├── inspect.ts                   # Inspector DOM Role Pelaku Usaha
-│   ├── inspect-pusat.ts             # Inspector DOM Role Penilai Pusat
+│   ├── fill-form.ts                 # Helper auto-fill Pelaku Usaha / Pemrakarsa
+│   ├── fill-pusat.ts                # Helper auto-fill Penilai Pusat
+│   ├── fill-upt-rencana.ts          # Helper Tahap 1 UPT: Verifikator UPT (Tambah Rencana Aksi)
+│   ├── fill-upt-verifikasi.ts       # Helper Tahap 2 UPT: Verifikator Pusat (Dokumen + KAK/Desk Study)
+│   ├── fill-upt-penilai.ts          # Helper Tahap 4 UPT: Penilai UPT (Tab 1 - Tab 6)
+│   ├── inspect.ts                   # Inspector DOM Pelaku Usaha
+│   ├── inspect-pusat.ts             # Inspector DOM Penilai Pusat
+│   ├── inspect-upt.ts               # Inspector DOM 3 role UPT (support --auto)
 │   └── lib/
 │       ├── browser.ts               # Persistent Chromium launcher & login wait
+│       ├── penilai-runner.ts        # Engine bersama 6 tab Penilai Pusat & Penilai UPT
 │       └── widgets.ts               # Handler vue-select, CKEditor, datepicker, upload, modal
-├── .browser-profile/                # Session login Pelaku Usaha (otomatis dibuat, gitignored)
-└── .browser-profile-pusat/          # Session login Penilai Pusat (otomatis dibuat, gitignored)
+├── .browser-profile/                # Session Pelaku Usaha / Pemrakarsa (gitignored)
+├── .browser-profile-pusat/          # Session Penilai Pusat (gitignored)
+├── .browser-profile-verifikator-upt/   # Session Verifikator UPT (gitignored)
+├── .browser-profile-verifikator-pusat/ # Session Verifikator Pusat (gitignored)
+└── .browser-profile-penilai-upt/       # Session Penilai UPT (gitignored)
 ```
 
 ---
@@ -142,23 +156,82 @@ node scripts/fill-pusat.ts --url="https://esea-pengendalian.mtg.co.id/app/penila
 
 ---
 
-## 6. Kustomisasi Data & File Fixture
+## 6. Tutorial Alur UPT (4 Tahap Multi-Akun)
+
+Semua tahap memakai folder session masing-masing sehingga **tidak perlu logout/login ulang** saat berpindah akun. Semua tahap default `--submit=false` (manual review & submit).
+
+### Tahap 1 — Verifikator UPT (Tambah Rencana Aksi UPT)
+Target URL: `/app/rencana-aksi/upt/form` | Session: `.browser-profile-verifikator-upt/`
+
+```powershell
+# Default: search Nomor KKPRL 3174061913030003, otomatis cari tahun penilaian yang belum dipakai, Tim Penilai = penilaiupt
+node scripts/fill-upt-rencana.ts --kkprl=3174061913030003
+
+# Opsi lain: pilih Tim Penilai spesifik & tahun awal tertentu
+node scripts/fill-upt-rencana.ts --kkprl=3174061913030003 --tim=penilaiupt --tahun=2027
+```
+- Flag opsional: `--kkprl=<nomor>`, `--search=true|false` (default `true`), `--tim=<nama>` (default `penilaiupt`), `--tahun=2026` (otomatis geser ke tahun berikutnya yang kosong jika sudah ada di rencana aksi/penilaian existing), `--submit=true|false`.
+- Review di browser lalu klik **Simpan** manual, kemudian catat **ID Rencana Aksi** yang terbentuk (misal `91`).
+
+### Tahap 2 — Verifikator Pusat (Dokumen Persiapan + KAK & Desk Study)
+Target URL: `/app/rencana-aksi/upt/form/<id>` | Session: `.browser-profile-verifikator-pusat/`
+
+```powershell
+# Default: buka Rencana Aksi id=91, upload 7 dokumen wajib + isi KAK & Desk Study
+node scripts/fill-upt-verifikasi.ts --id=91
+
+# Ikut upload dokumen opsional (Persyaratan Reklamasi)
+node scripts/fill-upt-verifikasi.ts --id=91 --reklamasi=true
+```
+- Flag opsional: `--id=<id>`, `--reklamasi=true|false` (default `false`), `--url=<full_url>`, `--submit=true|false`.
+- Mengisi Tab 2 (**Dokumen Persiapan**: set PDF + klik **Unggah** di tiap dokumen wajib) lalu Tab 3 (**KAK & Desk Study**: KAK, Data KKPRL + 2 titik koordinat, Hasil Desk Study + wilayah cascading + 2 titik koordinat, upload dokumen lokasi, jadwal Observasi/Wawancara/Kuisioner, catatan tambahan).
+- Review lalu klik **Simpan** manual.
+
+### Tahap 3 — Pemrakarsa / Pelaku Usaha (Input Kelengkapan Kewajiban)
+Target URL: `/app/penilaian-pelaksanaan/pelaku-usaha/form?id_rencana_aksi=<id>&no_kkprl=<kkprl>&id_persiapan_penilaian=<persiapan>` | Session: `.browser-profile/`
+
+```powershell
+# Bisa pakai --id saja, atau sertakan --kkprl & --persiapan / --url lengkap
+node scripts/fill-form.ts --id=91 --kkprl=3174061913030003 --persiapan=49
+```
+- Review lalu klik **Simpan** manual di halaman 18.
+
+### Tahap 4 — Penilai UPT (Penilaian Pelaksanaan UPT — Tab 1 s.d. Tab 6)
+Target URL: `/app/penilaian-pelaksanaan/upt/form/<id>?no_kkprl=<kkprl>&id_pelaksanaan_penilaian=<penilaian>` | Session: `.browser-profile-penilai-upt/`
+
+```powershell
+# Contoh untuk penilaian baru (belum ada id_pelaksanaan_penilaian)
+node scripts/fill-upt-penilai.ts --id=91 --kkprl=3174061913030003
+
+# Contoh jika sudah punya id_pelaksanaan_penilaian
+node scripts/fill-upt-penilai.ts --id=84 --kkprl=3174061913030003 --penilaian=28
+
+# Atau langsung paste URL lengkap
+node scripts/fill-upt-penilai.ts --url="https://esea-pengendalian.mtg.co.id/app/penilaian-pelaksanaan/upt/form/84?no_kkprl=3174061913030003&id_pelaksanaan_penilaian=28"
+```
+- Mendukung semua flag Penilai yang sama dengan Penilai Pusat: `--kewajiban=selang-seling|sesuai|tidak`, `--hasil=catatan|patuh|tidak`, `--indikasi=tidak|ya`, `--submit=true|false`.
+
+---
+
+## 7. Kustomisasi Data & File Fixture
 
 - **Ubah teks dummy Pelaku Usaha:** edit [fixtures/form-data.ts](fixtures/form-data.ts)
-- **Ubah teks dummy Penilai Pusat:** edit [fixtures/pusat-data.ts](fixtures/pusat-data.ts)
+- **Ubah teks dummy Penilai Pusat & Penilai UPT:** edit [fixtures/pusat-data.ts](fixtures/pusat-data.ts)
+- **Ubah teks dummy Verifikator UPT & Verifikator Pusat:** edit [fixtures/upt-data.ts](fixtures/upt-data.ts)
 - **Ganti file upload:** timpa file di folder `fixtures/files/` dengan nama yang sama (`dummy.pdf`, `dummy-1.png`, `dummy-2.png`, `koordinat.xlsx`, `koordinat-perizinan.xlsx`).
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 - **Mau ganti akun atau session bermasalah:**
-  Hapus folder `.browser-profile/` (untuk Pelaku Usaha) atau `.browser-profile-pusat/` (untuk Penilai Pusat), lalu jalankan ulang script untuk login dari awal.
+  Hapus folder `.browser-profile*` sesuai role yang bermasalah, lalu jalankan ulang script untuk login dari awal.
 - **Browser tertahan saat selesai:**
   Secara default (`--submit=false`), browser memang dibiarkan terbuka agar lo bisa review form sebelum klik `Simpan` / `Submit Penilaian`. Tekan **Enter** di terminal (atau `Ctrl+C`) untuk menutup browser.
 - **Ada perubahan field/UI baru di aplikasi:**
-  Gunakan inspector DOM untuk merekam selector terbaru ke `dom-dump/` atau `dom-dump-pusat/`:
+  Gunakan inspector DOM untuk merekam selector terbaru:
   ```powershell
   node scripts/inspect.ts --id=53
   node scripts/inspect-pusat.ts --id=53 --penilaian=17
+  node scripts/inspect-upt.ts --auto
   ```

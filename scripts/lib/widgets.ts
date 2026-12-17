@@ -364,6 +364,51 @@ export async function waitForVueSelectEnabled(
 }
 
 /**
+ * Menunggu komponen vue-select (by Locator) tidak lagi disabled.
+ */
+export async function waitForVueSelectLocatorEnabled(
+  page: Page,
+  container: Locator,
+  timeoutMs = 15000
+): Promise<void> {
+  await container.waitFor({ state: 'visible', timeout: timeoutMs });
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const cls = (await container.getAttribute('class').catch(() => '')) || '';
+    const inputDisabled = await container
+      .locator('input.vs__search')
+      .first()
+      .isDisabled()
+      .catch(() => false);
+    if (!cls.includes('vs--disabled') && !inputDisabled) {
+      await page.waitForTimeout(250);
+      return;
+    }
+    await page.waitForTimeout(150);
+  }
+  throw new Error('Timeout menunggu vue-select aktif (tidak disabled)');
+}
+
+/**
+ * Memilih opsi pada vue-select (by Locator) hanya jika belum ada opsi terpilih.
+ */
+export async function selectVueLocatorIfEmpty(
+  page: Page,
+  container: Locator,
+  targetText?: string
+): Promise<string> {
+  await container.waitFor({ state: 'visible', timeout: 15000 });
+  const selected = container.locator('.vs__selected').first();
+  if (await selected.isVisible().catch(() => false)) {
+    const existing = (await selected.innerText()).trim();
+    if (existing.length > 0) {
+      return `${existing} (prefilled)`;
+    }
+  }
+  return selectVueOptionLocator(page, container, targetText);
+}
+
+/**
  * Tutup popup SweetAlert2 ("OK" / "Tutup") jika muncul, lalu tunggu overlay benar-benar hilang.
  */
 export async function dismissSwalOkIfVisible(

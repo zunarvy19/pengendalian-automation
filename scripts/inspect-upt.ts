@@ -293,7 +293,144 @@ function resolveRoleConfig(role: UptInspectRole) {
   };
 }
 
+async function clickTabByText(page: Page, text: string): Promise<boolean> {
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const exactRegex = new RegExp(`^\\s*${escaped}\\s*\\*?\\s*$`, 'i');
+  const tab = page
+    .locator('button, a, [role="tab"], .nav-link, .tab-item, div, li, span')
+    .filter({ hasText: exactRegex })
+    .locator('visible=true')
+    .last();
+  if (await tab.isVisible().catch(() => false)) {
+    await tab.click();
+    await page.waitForTimeout(1200);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    return true;
+  }
+  return false;
+}
+
+async function runAutoDump(): Promise<void> {
+  const roles: Array<{
+    role: UptInspectRole;
+    profileDir: string;
+    url: string;
+    expectedSegment: string;
+    run: (page: Page) => Promise<void>;
+  }> = [
+    {
+      role: 'verifikator-upt',
+      profileDir: PROFILE_DIR_VERIF_UPT,
+      url: buildRencanaAksiUptUrl(),
+      expectedSegment: '/rencana-aksi/upt/form',
+      run: async (page) => {
+        console.log('[saved]', path.relative(PROJECT_ROOT, await dumpPageDom(page, 'verif-upt-form')));
+      },
+    },
+    {
+      role: 'verifikator-pusat',
+      profileDir: PROFILE_DIR_VERIF_PUSAT,
+      url: buildRencanaAksiUptUrl(getCliArg('id', '91')),
+      expectedSegment: '/rencana-aksi/upt/form',
+      run: async (page) => {
+        console.log('[saved]', path.relative(PROJECT_ROOT, await dumpPageDom(page, 'verif-pusat-tab1')));
+        if (await clickTabByText(page, 'Dokumen Persiapan')) {
+          console.log('[saved]', path.relative(PROJECT_ROOT, await dumpPageDom(page, 'verif-pusat-tab2')));
+        }
+        if (await clickTabByText(page, 'KAK & Desk Study')) {
+          console.log('[saved]', path.relative(PROJECT_ROOT, await dumpPageDom(page, 'verif-pusat-tab3')));
+          const importBtns = page.locator('button:has-text("Import Titik") >> visible=true');
+          const count = await importBtns.count();
+          for (let i = 0; i < count; i++) {
+            await importBtns.nth(i).click().catch(() => {});
+            await page.waitForTimeout(800);
+            console.log(
+              '[saved]',
+              path.relative(PROJECT_ROOT, await dumpPageDom(page, `verif-pusat-import-${i + 1}`))
+            );
+            const closeBtn = page
+              .locator('.modal.show button:has-text("Batal"), .modal.show button.close, .modal.show button.btn-close')
+              .first();
+            if (await closeBtn.isVisible().catch(() => false)) {
+              await closeBtn.click().catch(() => {});
+              await page.waitForTimeout(400);
+            } else {
+              await page.keyboard.press('Escape').catch(() => {});
+              await page.waitForTimeout(400);
+            }
+          }
+        }
+      },
+    },
+    {
+      role: 'penilai-upt',
+      profileDir: PROFILE_DIR_PENILAI_UPT,
+      url: buildPenilaiUptFormUrl(getCliArg('penilai-id', '84')!, {
+        noKkprl: getCliArg('kkprl', '3174061913030003'),
+        idPelaksanaanPenilaian: getCliArg('penilaian', '28'),
+      }),
+      expectedSegment: '/penilaian-pelaksanaan/upt/form',
+      run: async (page) => {
+        const tabs = [
+          { label: 'Identitas', file: 'penilai-upt-tab1' },
+          { label: 'Kemajuan Perizinan', file: 'penilai-upt-tab2' },
+          { label: 'Kewajiban', file: 'penilai-upt-tab3' },
+          { label: 'Wawancara', file: 'penilai-upt-tab4-pu' },
+          { label: 'Berita Acara', file: 'penilai-upt-tab5' },
+          { label: 'Finalisasi', file: 'penilai-upt-tab6' },
+        ];
+        for (const t of tabs) {
+          await clickTabByText(page, t.label);
+          if (t.label === 'Kewajiban') {
+            const acc = page.locator('button[aria-controls*="kewajiban"] >> visible=true').first();
+            if (await acc.isVisible().catch(() => false)) {
+              await acc.click().catch(() => {});
+              await page.waitForTimeout(500);
+            }
+          }
+          console.log('[saved]', path.relative(PROJECT_ROOT, await dumpPageDom(page, t.file)));
+          if (t.label === 'Wawancara') {
+            const masyTab = page.locator('button, a, [role="tab"]').filter({ hasText: 'Masyarakat' }).first();
+            if (await masyTab.isVisible().catch(() => false)) {
+              await masyTab.click().catch(() => {});
+              await page.waitForTimeout(600);
+              console.log(
+                '[saved]',
+                path.relative(PROJECT_ROOT, await dumpPageDom(page, 'penilai-upt-tab4-masy'))
+              );
+            }
+          }
+        }
+      },
+    },
+  ];
+
+  const onlyRole = getCliArg('role');
+  for (const r of roles) {
+    if (onlyRole && r.role !== onlyRole) continue;
+    console.log(`\n[auto-dump] Role: ${r.role} -> ${r.url}`);
+    const { context, page } = await launchPersistentBrowser(r.profileDir, { headless: true });
+    try {
+      await page.goto(r.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(2000);
+      await page.waitForLoadState('networkidle').catch(() => {});
+      if (!page.url().includes(r.expectedSegment)) {
+        console.log(`[warn] Role ${r.role} redirected to ${page.url()} (belum login / expired)`);
+        continue;
+      }
+      await r.run(page);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function main() {
+  if (process.argv.includes('--auto')) {
+    await runAutoDump();
+    return;
+  }
+
   const roleArg = (getCliArg('role', 'verifikator-upt') || 'verifikator-upt') as UptInspectRole;
   const validRoles: UptInspectRole[] = ['verifikator-upt', 'verifikator-pusat', 'penilai-upt'];
 

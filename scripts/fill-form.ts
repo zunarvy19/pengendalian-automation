@@ -80,7 +80,12 @@ async function fillTab1Identitas(page: Page): Promise<void> {
   const jenis = await selectVueOption(page, 'jenis_kegiatan', d.jenisKegiatan);
   console.log(`  - Jenis Kegiatan: ${jenis}`);
 
-  await page.locator('#nomor_kkprl').fill(d.nomorKkprl);
+  const currentKkprl = (await page.locator('#nomor_kkprl').inputValue()).trim();
+  if (!currentKkprl) {
+    await page.locator('#nomor_kkprl').fill(d.nomorKkprl);
+  } else {
+    console.log(`  - Nomor KKPRL (prefilled): ${currentKkprl}`);
+  }
   await fillTextDatePicker(page, d.tanggalPenerbitan);
 
   // Nama Pemegang & NPWP bisa sudah terisi otomatis dari akun setelah pilih Swasta
@@ -350,20 +355,29 @@ async function fillTab4PemenuhanKewajiban(
 
 async function main() {
   const config = parseConfigFromCli();
-  console.log('Konfigurasi Helper:', config);
+  const noKkprl = getCliArg('kkprl');
+  const idPersiapanPenilaian = getCliArg('persiapan');
+  const customUrl = getCliArg('url');
+  console.log('Konfigurasi Helper:', { ...config, noKkprl, idPersiapanPenilaian, customUrl });
 
   const { context, page } = await launchPersistentBrowser();
   const rl = createPrompt();
 
   try {
-    await ensureLoggedInAndOnForm(page, config.idRencanaAksi);
+    await ensureLoggedInAndOnForm(page, config.idRencanaAksi, {
+      noKkprl,
+      idPersiapanPenilaian,
+      customUrl,
+    });
 
     await fillTab1Identitas(page);
     await fillTab2KemajuanPerizinan(page, config);
     await fillTab3Realisasi(page, config);
     await fillTab4PemenuhanKewajiban(page, config);
 
-    await rl.question('\nTekan Enter di terminal ini kalau sudah selesai & mau tutup browser... ');
+    await rl
+      .question('\nTekan Enter di terminal ini kalau sudah selesai & mau tutup browser... ')
+      .catch(() => '');
   } catch (err) {
     console.error('\n[error] Terjadi kendala saat mengisi form:', err);
     const debugInfo = await page
@@ -392,7 +406,9 @@ async function main() {
       .catch(() => ({ alerts: [], buttons: [] }));
     console.log('\n[debug] Alerts/validasi visible:', debugInfo.alerts);
     console.log('[debug] Buttons visible:', debugInfo.buttons);
-    await rl.question('\nBrowser dibiarkan terbuka untuk dicek. Tekan Enter untuk menutup... ');
+    await rl
+      .question('\nBrowser dibiarkan terbuka untuk dicek. Tekan Enter untuk menutup... ')
+      .catch(() => '');
     process.exitCode = 1;
   } finally {
     rl.close();

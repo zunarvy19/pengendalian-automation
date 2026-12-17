@@ -9,7 +9,10 @@
     "fill": "node scripts/fill-form.ts",
     "inspect:pusat": "node scripts/inspect-pusat.ts",
     "fill:pusat": "node scripts/fill-pusat.ts",
-    "inspect:upt": "node scripts/inspect-upt.ts"
+    "inspect:upt": "node scripts/inspect-upt.ts",
+    "fill:upt:rencana": "node scripts/fill-upt-rencana.ts",
+    "fill:upt:verifikasi": "node scripts/fill-upt-verifikasi.ts",
+    "fill:upt:penilai": "node scripts/fill-upt-penilai.ts"
   },
   "keywords": [],
   "author": "",
